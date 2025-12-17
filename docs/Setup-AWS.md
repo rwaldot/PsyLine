@@ -15,6 +15,12 @@ Update `config/config.psd1`:
 - `OutputBucket`
 - `AwsRegion`
 
+### Security Note
+
+- **Block Public Access**: Ensure both S3 buckets have "Block all public access" enabled.
+- **Encryption**: Use SSE-KMS (Server-Side Encryption with KMS) to protect data at rest.
+- **Lifecycle Policies**: Configure lifecycle rules to automatically delete old audio files and transcripts after a retention period (e.g., 30 days) to minimize data exposure.
+
 ## 2. KMS Key (Encryption)
 
 Create a Customer Managed KMS Key to encrypt the audio files at rest.

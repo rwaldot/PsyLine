@@ -32,6 +32,7 @@ Please refer to the specific setup guides for your components:
 ## Quick Start
 
 1. **Configuration**:
+   - Copy `config/config.example.psd1` to `config/config.psd1`.
    - Edit `config/config.psd1` with your environment details.
    - Select your `TranscriptionProvider`.
 
@@ -63,6 +64,10 @@ Run `scripts/LocalTest.ps1` to process a single local WAV file (`data/test.wav`)
 
 ## Security Notes
 
-- Ensure S3 buckets block public access.
-- Rotate Graph tokens or implement a refresh flow in PSU.
-- Monitor `data/state.json` size; implement cleanup if needed.
+- **General**:
+  - Rotate Graph tokens or implement a refresh flow in PSU.
+  - Monitor `data/state.json` size; implement cleanup if needed.
+  - Ensure `config.psd1` is excluded from source control if it contains secrets (use `config.example.psd1` for repo).
+
+- **Module Specific**:
+  - Refer to the individual setup guides in `docs/` for security considerations specific to AWS, OpenAI, and Azure.

@@ -17,6 +17,12 @@ To use Azure AI Speech for transcription.
    - `AzureSpeechKey = "your-key"`
    - `AzureSpeechRegion = "eastus"` (or your region)
 
+### Security Note
+
+- **Key Storage**: Treat your Azure Speech Key like a password. Use secure storage mechanisms.
+- **Pre-Signed URLs**: The script generates S3 Pre-Signed URLs to allow Azure to access the audio. These URLs are valid for 24 hours. While they are hard to guess, anyone with the URL can download the audio file during that window. Ensure your S3 bucket logs access requests if auditing is required.
+- **Network Security**: If possible, restrict the Azure Speech resource to specific networks or use Private Endpoints (though this may require more complex S3 integration).
+
 ## Note on Data Flow
 
 Audio files flow from:
