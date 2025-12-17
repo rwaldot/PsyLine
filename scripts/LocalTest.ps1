@@ -8,6 +8,7 @@ param(
 $config = Import-PowerShellDataFile -Path $ConfigPath
 
 # Load Modules
+Import-Module "c:\Code\PsyLine\modules\Logging.ps1" -Force
 switch ($config.TranscriptionProvider) {
     "OpenAI" { Import-Module "c:\Code\PsyLine\modules\OpenAIWhisper.ps1" -Force }
     "Azure"  { Import-Module "c:\Code\PsyLine\modules\AzureSpeech.ps1" -Force }
@@ -19,22 +20,22 @@ Import-Module "c:\Code\PsyLine\modules\CopilotExtract.ps1" -Force
 $graphToken = $Secret:GraphToken 
 
 if (-not (Test-Path $TestWavPath)) {
-    Write-Error "Test WAV file not found at $TestWavPath"
+    Write-Log -Message "Test WAV file not found at $TestWavPath" -Level Error -Scope "Test" -Feature "LocalTest"
     exit
 }
 
-Write-Output "Starting Local Test..."
+Write-Log -Message "Starting Local Test..." -Scope "Test" -Feature "LocalTest"
 
 try {
     # 1. Transcribe (Modular)
-    Write-Output "Starting Transcription using $($config.TranscriptionProvider)..."
+    Write-Log -Message "Starting Transcription using $($config.TranscriptionProvider)..." -Scope "Test" -Feature "LocalTest"
     $jobId = "test-job-$(Get-Date -Format 'yyyyMMddHHmmss')"
     
     $jobContext = Start-TranscriptionJob -FilePath $TestWavPath -Config $config -JobId $jobId
     
     # Poll
     do {
-        Write-Output "Waiting for transcription..."
+        Write-Log -Message "Waiting for transcription..." -Level Debug -Scope "Test" -Feature "LocalTest"
         Start-Sleep -Seconds 5
         $status = Get-TranscriptionJobStatus -JobContext $jobContext
     } while ($status -in "IN_PROGRESS", "QUEUED")
@@ -42,21 +43,21 @@ try {
     if ($status -ne "COMPLETED") {
         throw "Transcription failed."
     }
-    Write-Output "Transcription Completed."
+    Write-Log -Message "Transcription Completed." -Scope "Test" -Feature "LocalTest"
 
     # 2. Extract
-    Write-Output "Fetching Transcript..."
+    Write-Log -Message "Fetching Transcript..." -Level Debug -Scope "Test" -Feature "LocalTest"
     $transcriptText = Receive-TranscriptionResult -JobContext $jobContext
-    Write-Output "Transcript: $transcriptText"
+    Write-Log -Message "Transcript: $transcriptText" -Level Debug -Scope "Test" -Feature "LocalTest"
 
-    Write-Output "Calling Copilot Extraction..."
+    Write-Log -Message "Calling Copilot Extraction..." -Scope "Test" -Feature "LocalTest"
     $extractedData = Invoke-CopilotChat -Transcript $transcriptText -AccessToken $graphToken
     
-    Write-Output "Extracted Data:"
+    Write-Log -Message "Extracted Data:" -Scope "Test" -Feature "LocalTest"
     $extractedData | Format-List
 
-    Write-Output "Test Complete."
+    Write-Log -Message "Test Complete." -Scope "Test" -Feature "LocalTest"
 }
 catch {
-    Write-Error "Test Failed: $_"
+    Write-Log -Message "Test Failed: $_" -Level Error -Scope "Test" -Feature "LocalTest"
 }

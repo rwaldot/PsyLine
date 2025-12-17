@@ -23,6 +23,7 @@ function Start-TranscriptionJob {
     $s3Key = "voicemails/$JobId/$fileName"
     
     # Upload
+    Write-Log -Message "Uploading $fileName to S3 for Azure access" -Level Debug -Scope "Transcription" -Feature "Azure"
     Write-S3Object -BucketName $bucketName -Key $s3Key -File $FilePath -Force
 
     # Generate Presigned URL (valid for 24 hours)
@@ -30,6 +31,8 @@ function Start-TranscriptionJob {
 
     # 2. Start Azure Batch Transcription
     $url = "https://$region.api.cognitive.microsoft.com/speechtotext/v3.1/transcriptions"
+    
+    Write-Log -Message "Starting Azure Batch Transcription at $url" -Level Debug -Scope "Transcription" -Feature "Azure"
     
     $body = @{
         contentUrls = @($s3Uri)

@@ -27,6 +27,7 @@ function Invoke-GraphRequest {
 
     while ($retries -lt $maxRetries) {
         try {
+            Write-Log -Message "Invoking Graph API: $Method $Uri" -Level Debug -Scope "Ingestion" -Feature "Graph"
             return Invoke-RestMethod @params
         }
         catch {
@@ -34,11 +35,11 @@ function Invoke-GraphRequest {
             if ($statusCode -eq 429 -or $statusCode -eq 503) {
                 $retries++
                 $backoff = $retries * 2
-                Write-Warning "Graph API request failed ($statusCode). Retrying in $backoff seconds..."
+                Write-Log -Message "Graph API request failed ($statusCode). Retrying in $backoff seconds..." -Level Warning -Scope "Ingestion" -Feature "Graph"
                 Start-Sleep -Seconds $backoff
             }
             else {
-                Write-Error "Graph API request failed: $_"
+                Write-Log -Message "Graph API request failed: $_" -Level Error -Scope "Ingestion" -Feature "Graph"
                 throw
             }
         }

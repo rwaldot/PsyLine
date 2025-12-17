@@ -7,6 +7,7 @@ param(
 $config = Import-PowerShellDataFile -Path $ConfigPath
 
 # Load Modules
+Import-Module "c:\Code\PsyLine\modules\Logging.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\StateStore.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\MailIngest.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\CopilotExtract.ps1" -Force
@@ -24,7 +25,7 @@ $graphToken = $Secret:GraphToken # PSU Secret
 # AWS Auth is handled by environment variables or instance profile
 
 # 1. Poll Mailbox
-Write-Output "Polling mailbox..."
+Write-Log -Message "Polling mailbox..." -Scope "Orchestration" -Feature "Main"
 $messages = Get-VoicemailMessages -SharedMailboxUpn $config.SharedMailboxUpn -FolderId $config.MailboxFolder -AccessToken $graphToken
 
 foreach ($msg in $messages) {
@@ -37,16 +38,17 @@ foreach ($msg in $messages) {
 
         # Idempotency Check
         if (Test-IsProcessed -Path $config.StateStorePath -MessageId $msg.id -AttachmentId $att.id) {
-            Write-Output "Skipping processed attachment: $($att.name)"
+            Write-Log -Message "Skipping processed attachment: $($att.name)" -Level Verbose -Scope "Orchestration" -Feature "Main"
             continue
         }
 
-        Write-Output "Processing attachment: $($att.name)"
+        Write-Log -Message "Processing attachment: $($att.name)" -Scope "Orchestration" -Feature "Main"
 
         try {
             # 2. Download Attachment
             $tempFile = [System.IO.Path]::GetTempFileName() + $ext
             Save-Attachment -Attachment $att -DestinationPath $tempFile
+            Write-Log -Message "Downloaded attachment to $tempFile" -Level Debug -Scope "Orchestration" -Feature "Main"
             
             # 3. Transcribe (Modular)
             $jobId = "$($msg.id)-$($att.id)"
@@ -56,6 +58,7 @@ foreach ($msg in $messages) {
             do {
                 Start-Sleep -Seconds 5
                 $status = Get-TranscriptionJobStatus -JobContext $jobContext
+                Write-Log -Message "Transcription Status: $status" -Level Debug -Scope "Orchestration" -Feature "Main"
             } while ($status -in "IN_PROGRESS", "QUEUED")
 
             if ($status -ne "COMPLETED") {
@@ -82,6 +85,8 @@ foreach ($msg in $messages) {
                 NeedsReview = $extractedData.needsReview
                 TranscriptLink = $transcriptLink
             } -AccessToken $graphToken
+            
+            Write-Log -Message "Created SharePoint Item: $($listItem.id)" -Level Information -Scope "Orchestration" -Feature "Main"
 
             Send-TeamsMessage -TeamId $config.TeamId -ChannelId $config.ChannelId `
                 -Message "New Voicemail Processed. Patient: $($extractedData.patientName)" `
@@ -92,10 +97,11 @@ foreach ($msg in $messages) {
                 JobId = $jobId
                 Provider = $config.TranscriptionProvider
             }
-
+            
+            Write-Log -Message "Successfully processed $($att.name)" -Scope "Orchestration" -Feature "Main"
         }
         catch {
-            Write-Error "Error processing $($att.name): $_"
+            Write-Log -Message "Error processing $($att.name): $_" -Level Error -Scope "Orchestration" -Feature "Main"
         }
         finally {
             if (Test-Path $tempFile) { Remove-Item $tempFile -Force }

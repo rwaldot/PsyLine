@@ -40,19 +40,23 @@ $Transcript
         "Content-Type"  = "application/json"
     }
 
+    Write-Log -Message "Invoking Copilot Chat API" -Level Debug -Scope "Extraction" -Feature "Copilot"
+
     try {
         $response = Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -Body ($body | ConvertTo-Json) -ErrorAction Stop
         
         # Parse response content - assuming standard OpenAI-like format or Graph specific
         $content = $response.choices[0].message.content
         
+        Write-Log -Message "Copilot response received. Length: $($content.Length)" -Level Debug -Scope "Extraction" -Feature "Copilot"
+
         # Validate JSON
         try {
             $json = $content | ConvertFrom-Json
             
             # Validate Phone Number
             if (-not (Test-PhoneNumber -Number $json.callbackNumber)) {
-                Write-Warning "Invalid phone number format: $($json.callbackNumber). Setting to null."
+                Write-Log -Message "Invalid phone number format: $($json.callbackNumber). Setting to null." -Level Warning -Scope "Extraction" -Feature "Copilot"
                 $json.callbackNumber = $null
             }
 
@@ -60,13 +64,13 @@ $Transcript
         }
         catch {
             # Retry logic for JSON fix could go here
-            Write-Warning "Copilot returned invalid JSON. Retrying..."
+            Write-Log -Message "Copilot returned invalid JSON. Retrying..." -Level Warning -Scope "Extraction" -Feature "Copilot"
             # Simple retry with "Fix JSON" prompt could be added
             throw "Invalid JSON received from Copilot"
         }
     }
     catch {
-        Write-Error "Copilot API call failed: $_"
+        Write-Log -Message "Copilot API call failed: $_" -Level Error -Scope "Extraction" -Feature "Copilot"
         throw
     }
 }

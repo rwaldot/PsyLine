@@ -27,6 +27,8 @@ function Start-TranscriptionJob {
     $fileName = [System.IO.Path]::GetFileName($FilePath)
     $fileContent = [System.Text.Encoding]::GetEncoding('iso-8859-1').GetString($fileBytes)
 
+    Write-Log -Message "Sending audio to OpenAI Whisper API at $url" -Level Debug -Scope "Transcription" -Feature "OpenAI"
+
     $bodyLines = @(
         "--$boundary",
         "Content-Disposition: form-data; name=`"file`"; filename=`"$fileName`"",

@@ -35,11 +35,14 @@ function Start-TranscriptionJob {
     $fileName = [System.IO.Path]::GetFileName($FilePath)
     $s3Key = "voicemails/$JobId/$fileName"
     
+    Write-Log -Message "Uploading $fileName to S3 bucket $bucketName" -Level Debug -Scope "Transcription" -Feature "AWS"
     $s3Uri = Send-S3File -FilePath $FilePath -BucketName $bucketName -Key $s3Key -KmsKeyArn $kmsKeyArn
 
     # 2. Start Transcription
     $jobName = "transcribe-$JobId"
     $outputKey = "transcripts/$JobId/$fileName.json"
+
+    Write-Log -Message "Starting AWS Transcription Job: $jobName" -Level Debug -Scope "Transcription" -Feature "AWS"
 
     $media = [Amazon.TranscribeService.Model.Media]@{
         MediaFileUri = $s3Uri

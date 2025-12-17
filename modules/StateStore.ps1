@@ -12,7 +12,7 @@ function Get-StateStore {
         return $json | ConvertFrom-Json -AsHashtable
     }
     catch {
-        Write-Warning "Failed to read state store: $_"
+        Write-Log -Message "Failed to read state store: $_" -Level Warning -Scope "State" -Feature "FileIO"
         return @{}
     }
 }
@@ -28,7 +28,7 @@ function Set-StateStore {
         $json | Set-Content -Path $Path -Force -ErrorAction Stop
     }
     catch {
-        Write-Error "Failed to write state store: $_"
+        Write-Log -Message "Failed to write state store: $_" -Level Error -Scope "State" -Feature "FileIO"
         throw
     }
 }
