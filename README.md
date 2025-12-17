@@ -17,8 +17,11 @@ This PowerShell Universal (PSU) project automates the processing of voicemails f
 ## Prerequisites
 
 1. **PowerShell Universal**: Installed and running.
-2. **Microsoft Graph App**: Registered with delegated permissions (Mail.Read.Shared, Chat.ReadWrite, Sites.ReadWrite.All, etc.).
-3. **Transcription Provider**: An account/resource for your chosen provider (AWS, OpenAI, or Azure).
+2. **Modules**:
+   - `AWSPowerShell` (if using AWS)
+   - `PSSQLite` (for state management)
+3. **Microsoft Graph App**: Registered with delegated permissions (Mail.Read.Shared, Chat.ReadWrite, Sites.ReadWrite.All, etc.).
+4. **Transcription Provider**: An account/resource for your chosen provider (AWS, OpenAI, or Azure).
 
 ## Setup Guides
 

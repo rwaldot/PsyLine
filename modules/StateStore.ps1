@@ -1,34 +1,36 @@
-function Get-StateStore {
+# Requires -Modules PSSQLite
+
+function Initialize-StateStore {
     param (
         [string]$Path
     )
+    
+    # Check for PSSQLite module
+    if (-not (Get-Module -ListAvailable PSSQLite)) {
+        Write-Log -Message "PSSQLite module is required but not found. Please run 'Install-Module PSSQLite'." -Level Error -Scope "State" -Feature "SQLite"
+        throw "PSSQLite module not found."
+    }
+    Import-Module PSSQLite -ErrorAction SilentlyContinue
 
-    if (-not (Test-Path $Path)) {
-        return @{}
+    $dir = [System.IO.Path]::GetDirectoryName($Path)
+    if (-not (Test-Path $dir)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
 
+    $query = @"
+    CREATE TABLE IF NOT EXISTS ProcessedItems (
+        MessageId TEXT NOT NULL,
+        AttachmentId TEXT NOT NULL,
+        Timestamp TEXT NOT NULL,
+        Metadata TEXT,
+        PRIMARY KEY (MessageId, AttachmentId)
+    );
+"@
     try {
-        $json = Get-Content -Path $Path -Raw -ErrorAction Stop
-        return $json | ConvertFrom-Json -AsHashtable
+        Invoke-SqliteQuery -DataSource $Path -Query $query -ErrorAction Stop
     }
     catch {
-        Write-Log -Message "Failed to read state store: $_" -Level Warning -Scope "State" -Feature "FileIO"
-        return @{}
-    }
-}
-
-function Set-StateStore {
-    param (
-        [string]$Path,
-        [hashtable]$State
-    )
-
-    try {
-        $json = $State | ConvertTo-Json -Depth 10
-        $json | Set-Content -Path $Path -Force -ErrorAction Stop
-    }
-    catch {
-        Write-Log -Message "Failed to write state store: $_" -Level Error -Scope "State" -Feature "FileIO"
+        Write-Log -Message "Failed to initialize SQLite DB: $_" -Level Error -Scope "State" -Feature "SQLite"
         throw
     }
 }
@@ -40,9 +42,22 @@ function Test-IsProcessed {
         [string]$AttachmentId
     )
 
-    $state = Get-StateStore -Path $Path
-    $key = "$MessageId-$AttachmentId"
-    return $state.ContainsKey($key)
+    Initialize-StateStore -Path $Path
+
+    $query = "SELECT 1 FROM ProcessedItems WHERE MessageId = @MessageId AND AttachmentId = @AttachmentId LIMIT 1"
+    $params = @{
+        MessageId = $MessageId
+        AttachmentId = $AttachmentId
+    }
+
+    try {
+        $result = Invoke-SqliteQuery -DataSource $Path -Query $query -SqlParameters $params -ErrorAction Stop
+        return $null -ne $result
+    }
+    catch {
+        Write-Log -Message "Failed to query state store: $_" -Level Error -Scope "State" -Feature "SQLite"
+        return $false
+    }
 }
 
 function Add-ProcessedItem {
@@ -53,13 +68,24 @@ function Add-ProcessedItem {
         [hashtable]$Metadata
     )
 
-    $state = Get-StateStore -Path $Path
-    $key = "$MessageId-$AttachmentId"
-    
-    $state[$key] = @{
-        Timestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
-        Metadata  = $Metadata
+    Initialize-StateStore -Path $Path
+
+    $jsonMetadata = $Metadata | ConvertTo-Json -Depth 5 -Compress
+    $timestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+    $query = "INSERT INTO ProcessedItems (MessageId, AttachmentId, Timestamp, Metadata) VALUES (@MessageId, @AttachmentId, @Timestamp, @Metadata)"
+    $params = @{
+        MessageId = $MessageId
+        AttachmentId = $AttachmentId
+        Timestamp = $timestamp
+        Metadata = $jsonMetadata
     }
 
-    Set-StateStore -Path $Path -State $state
+    try {
+        Invoke-SqliteQuery -DataSource $Path -Query $query -SqlParameters $params -ErrorAction Stop
+    }
+    catch {
+        Write-Log -Message "Failed to write to state store: $_" -Level Error -Scope "State" -Feature "SQLite"
+        throw
+    }
 }
