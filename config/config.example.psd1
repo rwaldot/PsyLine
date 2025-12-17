@@ -31,6 +31,6 @@
     # Application Settings
     RetentionHours            = 24
     PollingMinutes            = 5
-    StateStorePath            = "c:\Code\PsyLine\data\state.json"
+    StateStorePath            = "c:\Code\PsyLine\data\state.db"
     LocalTestMode             = $false
 }
