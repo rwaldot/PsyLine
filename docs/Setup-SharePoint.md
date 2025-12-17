@@ -10,6 +10,7 @@ Create a new Custom List in your SharePoint Site and add the following columns. 
 | :--- | :--- | :--- |
 | **Title** | Single line of text | Default column. Used for "Voicemail from [Email]" |
 | **PatientName** | Single line of text | Extracted patient name |
+| **PatientDOB** | Single line of text | Extracted date of birth (YYYY-MM-DD) |
 | **CallbackNumber** | Single line of text | Extracted phone number |
 | **RequestType** | Single line of text | e.g., Prescription Refill, Appointment, etc. |
 | **Summary** | Multiple lines of text | Brief summary of the voicemail |

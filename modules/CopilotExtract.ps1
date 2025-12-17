@@ -8,6 +8,7 @@ function Invoke-CopilotChat {
 You are a medical assistant. Extract the following information from the voicemail transcript below.
 Return ONLY a JSON object with these keys:
 - patientName (string, null if not explicitly stated)
+- patientDOB (string, format YYYY-MM-DD, null if missing or ambiguous)
 - callbackNumber (string, normalized US format, null if missing)
 - requestType (string, e.g., "Refill", "Appointment", "Question", "Other")
 - medications (array of strings)

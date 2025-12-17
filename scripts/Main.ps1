@@ -78,6 +78,7 @@ foreach ($msg in $messages) {
             $listItem = New-SharePointListItem -SiteId $config.SiteId -ListId $config.ListId -Fields @{
                 Title = "Voicemail from $($msg.from.emailAddress.address)"
                 PatientName = $extractedData.patientName
+                PatientDOB = $extractedData.patientDOB
                 CallbackNumber = $extractedData.callbackNumber
                 RequestType = $extractedData.requestType
                 Summary = $extractedData.summary
