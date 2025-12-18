@@ -1,6 +1,7 @@
-function Invoke-CopilotChat {
+function Invoke-Extraction {
     param (
         [string]$Transcript,
+        [hashtable]$Config,
         [string]$AccessToken
     )
 

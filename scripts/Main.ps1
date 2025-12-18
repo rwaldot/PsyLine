@@ -10,7 +10,6 @@ $config = Import-PowerShellDataFile -Path $ConfigPath
 Import-Module "c:\Code\PsyLine\modules\Logging.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\StateStore.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\MailIngest.ps1" -Force
-Import-Module "c:\Code\PsyLine\modules\CopilotExtract.ps1" -Force
 Import-Module "c:\Code\PsyLine\modules\TeamsAndList.ps1" -Force
 
 # Load Transcription Module
@@ -18,6 +17,14 @@ switch ($config.TranscriptionProvider) {
     "OpenAI" { Import-Module "c:\Code\PsyLine\modules\OpenAIWhisper.ps1" -Force }
     "Azure"  { Import-Module "c:\Code\PsyLine\modules\AzureSpeech.ps1" -Force }
     Default  { Import-Module "c:\Code\PsyLine\modules\AwsTranscribe.ps1" -Force }
+}
+
+# Load Extraction Module
+switch ($config.ExtractionProvider) {
+    "OpenAI" { Import-Module "c:\Code\PsyLine\modules\ExtractionOpenAI.ps1" -Force }
+    "Azure"  { Import-Module "c:\Code\PsyLine\modules\ExtractionAzure.ps1" -Force }
+    "AWS"    { Import-Module "c:\Code\PsyLine\modules\ExtractionAWS.ps1" -Force }
+    Default  { Import-Module "c:\Code\PsyLine\modules\ExtractionCopilot.ps1" -Force }
 }
 
 # Authenticate (Placeholder - in PSU this might be via SecretManagement or Variables)
@@ -67,7 +74,7 @@ foreach ($msg in $messages) {
 
             # 4. Get Transcript & Extract Data
             $transcriptText = Receive-TranscriptionResult -JobContext $jobContext
-            $extractedData = Invoke-CopilotChat -Transcript $transcriptText -AccessToken $graphToken
+            $extractedData = Invoke-Extraction -Transcript $transcriptText -Config $config -AccessToken $graphToken
 
             # 5. Write to List & Notify Teams
             $transcriptLink = ""

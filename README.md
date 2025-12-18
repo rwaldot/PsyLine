@@ -9,7 +9,11 @@ This PowerShell Universal (PSU) project automates the processing of voicemails f
   - **AWS Transcribe**: Uses Amazon Transcribe with custom vocabulary.
   - **OpenAI Whisper**: Supports public API or on-prem/local deployments.
   - **Azure AI Speech**: Uses Azure Batch Transcription.
-- **Extraction**: Uses Microsoft 365 Copilot Chat API (Graph) to extract structured PHI data.
+- **Modular Extraction**: Supports multiple LLM providers for data extraction:
+  - **Microsoft Copilot**: Uses Graph API.
+  - **OpenAI**: Uses GPT-4 via API.
+  - **Azure OpenAI**: Uses Azure-hosted models.
+  - **AWS Bedrock**: Uses Claude 3 or other models.
 - **Notification**: Updates a SharePoint List and posts to a Teams Channel.
 - **Security**: Uses S3 SSE-KMS, strict IAM, and secure token storage.
 - **Idempotency**: Tracks processed messages to prevent duplicates.
@@ -31,6 +35,7 @@ Please refer to the specific setup guides for your components:
 - **[AWS Configuration](docs/Setup-AWS.md)**: S3, KMS, and Transcribe setup.
 - **[OpenAI Configuration](docs/Setup-OpenAI.md)**: API Key and On-Prem URL setup.
 - **[Azure Configuration](docs/Setup-Azure.md)**: Speech Resource setup.
+- **[Extraction Configuration](docs/Setup-Extraction.md)**: Setup for Copilot, OpenAI, Azure, and AWS extraction.
 
 ## Quick Start
 

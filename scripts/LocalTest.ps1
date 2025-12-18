@@ -14,7 +14,14 @@ switch ($config.TranscriptionProvider) {
     "Azure"  { Import-Module "c:\Code\PsyLine\modules\AzureSpeech.ps1" -Force }
     Default  { Import-Module "c:\Code\PsyLine\modules\AwsTranscribe.ps1" -Force }
 }
-Import-Module "c:\Code\PsyLine\modules\CopilotExtract.ps1" -Force
+
+# Load Extraction Module
+switch ($config.ExtractionProvider) {
+    "OpenAI" { Import-Module "c:\Code\PsyLine\modules\ExtractionOpenAI.ps1" -Force }
+    "Azure"  { Import-Module "c:\Code\PsyLine\modules\ExtractionAzure.ps1" -Force }
+    "AWS"    { Import-Module "c:\Code\PsyLine\modules\ExtractionAWS.ps1" -Force }
+    Default  { Import-Module "c:\Code\PsyLine\modules\ExtractionCopilot.ps1" -Force }
+}
 
 # Mock Token for Test
 $graphToken = $Secret:GraphToken 
@@ -50,8 +57,8 @@ try {
     $transcriptText = Receive-TranscriptionResult -JobContext $jobContext
     Write-Log -Message "Transcript: $transcriptText" -Level Debug -Scope "Test" -Feature "LocalTest"
 
-    Write-Log -Message "Calling Copilot Extraction..." -Scope "Test" -Feature "LocalTest"
-    $extractedData = Invoke-CopilotChat -Transcript $transcriptText -AccessToken $graphToken
+    Write-Log -Message "Calling Extraction ($($config.ExtractionProvider))..." -Scope "Test" -Feature "LocalTest"
+    $extractedData = Invoke-Extraction -Transcript $transcriptText -Config $config -AccessToken $graphToken
     
     Write-Log -Message "Extracted Data:" -Scope "Test" -Feature "LocalTest"
     $extractedData | Format-List
